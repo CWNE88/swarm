@@ -86,9 +86,6 @@ pub struct Snapshot {
     pub my_private: Vec<PostItem>,
     pub global_addresses: Vec<String>,
     pub local_addresses: Vec<String>,
-    /// They see you at: an IP others see this device's connections come
-    /// from (label), and who (value: "Rupert, Ann").
-    pub seen_at: Vec<Detail>,
     pub req: crate::RequestDetails,
     pub pd: crate::PeerDetails,
     pub pd_avatar: Avatar,
@@ -416,7 +413,6 @@ pub fn build(state: &mut State) -> Snapshot {
         detected_address: swarm_app::addrs::detected_address(),
         global_addresses: swarm_app::addrs::global_addresses().into_iter().map(|a| a.to_string()).collect(),
         local_addresses: swarm_app::addrs::local_addresses().into_iter().map(|a| a.to_string()).collect(),
-        seen_at: outside.iter().map(|(a, who)| Detail { label: a.to_string().into(), value: who.join(", ").into() }).collect(),
         ..Default::default()
     };
     let addrs = swarm_app::addrs::global_addresses().into_iter().chain(outside.iter().map(|(a, _)| *a)).chain(swarm_app::addrs::local_addresses());
@@ -902,7 +898,6 @@ struct Shown {
     transfers: Option<Rc<VecModel<TransferItem>>>,
     global_addresses: Option<Rc<VecModel<SharedString>>>,
     local_addresses: Option<Rc<VecModel<SharedString>>>,
-    seen_at: Option<Rc<VecModel<Detail>>>,
     pd_places: Option<Rc<VecModel<Detail>>>,
     pd_addresses: Option<Rc<VecModel<Detail>>>,
     pd_limit_choices: Option<Rc<VecModel<SharedString>>>,
@@ -1060,9 +1055,6 @@ pub fn apply(app: &App, window: &slint::Window, snap: Snapshot) {
         }
         if let Some(m) = update(&mut shown.local_addresses, snap.local_addresses.into_iter().map(SharedString::from).collect()) {
             app.set_local_addresses(m);
-        }
-        if let Some(m) = update(&mut shown.seen_at, snap.seen_at) {
-            app.set_seen_at(m);
         }
         let pictures = snap.row_avatars.iter().map(|avatar| Pictured { shown: avatar.is_some(), picture: avatar_image(avatar) }).collect();
         if let Some(m) = update(&mut shown.row_pictures, pictures) {
