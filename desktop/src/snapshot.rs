@@ -98,6 +98,8 @@ pub struct Snapshot {
     pub pd_addresses: Vec<Detail>,
     pub pd_limit_choices: Vec<String>,
     pub pd_cover_choices: Vec<String>,
+    pub dd_limit_choices: Vec<String>,
+    pub dd_receive_choices: Vec<String>,
     pub blocked: Vec<Detail>,
     /// Who's on this network, while Add a contact is open (see
     /// `swarm_app::discovery`).
@@ -665,9 +667,17 @@ pub fn build(state: &mut State) -> Snapshot {
         }
         Some(Entry::Device(d)) => {
             let now = swarm_app::unix_now();
+            let (limits, limit_at) = swarm_app::actions::rate_choices("No limit", node.bandwidth_limit());
+            let (receives, receive_at) = swarm_app::actions::rate_choices("No limit", node.receive_limit());
+            (snap.dd_limit_choices, snap.dd_receive_choices) = (limits, receives);
+            let label = swarm_app::devices::label(d);
             snap.dd = crate::DeviceDetails {
+                letter: label.chars().next().map(|c| c.to_uppercase().collect::<String>()).unwrap_or_default().into(),
+                ring: i32::from(d.this || d.online || d.through.is_some()),
+                limit_index: limit_at as i32,
+                receive_index: receive_at as i32,
                 shown: true,
-                name: swarm_app::devices::label(d).into(),
+                name: label.into(),
                 status: swarm_app::devices::state(d).into(),
                 in_use: swarm_app::devices::in_use(&node, d).unwrap_or_default().into(),
                 added: swarm_app::devices::added(d, now).into(),
@@ -897,6 +907,8 @@ struct Shown {
     pd_addresses: Option<Rc<VecModel<Detail>>>,
     pd_limit_choices: Option<Rc<VecModel<SharedString>>>,
     pd_cover_choices: Option<Rc<VecModel<SharedString>>>,
+    dd_limit_choices: Option<Rc<VecModel<SharedString>>>,
+    dd_receive_choices: Option<Rc<VecModel<SharedString>>>,
     blocked: Option<Rc<VecModel<Detail>>>,
     nearby: Option<Rc<VecModel<crate::NearbyRow>>>,
     row_pictures: Option<Rc<VecModel<Pictured>>>,
@@ -1067,6 +1079,12 @@ pub fn apply(app: &App, window: &slint::Window, snap: Snapshot) {
         }
         if let Some(m) = update(&mut shown.pd_cover_choices, snap.pd_cover_choices.into_iter().map(SharedString::from).collect()) {
             app.set_pd_cover_choices(m);
+        }
+        if let Some(m) = update(&mut shown.dd_limit_choices, snap.dd_limit_choices.into_iter().map(SharedString::from).collect()) {
+            app.set_dd_limit_choices(m);
+        }
+        if let Some(m) = update(&mut shown.dd_receive_choices, snap.dd_receive_choices.into_iter().map(SharedString::from).collect()) {
+            app.set_dd_receive_choices(m);
         }
         if let Some(m) = update(&mut shown.blocked, snap.blocked) {
             app.set_blocked(m);

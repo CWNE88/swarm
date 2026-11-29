@@ -601,8 +601,8 @@ fn wire(ui: &App, tx: mpsc::UnboundedSender<Action>) {
     on!(on_device_remove, | | Action::DeviceRemove);
     on!(on_device_relay, |yes| Action::DeviceRelay(yes));
     on!(on_device_receive_only, |yes| Action::DeviceReceiveOnly(yes));
-    on!(on_device_bandwidth_limit, |text| Action::DeviceBandwidthLimit(text.to_string()));
-    on!(on_device_receive_limit, |text| Action::DeviceReceiveLimit(text.to_string()));
+    on!(on_device_bandwidth_limit, |at| Action::DeviceBandwidthLimit(at.max(0) as usize));
+    on!(on_device_receive_limit, |at| Action::DeviceReceiveLimit(at.max(0) as usize));
     on!(on_device_address, |text| Action::DeviceAddress(text.to_string()));
     on!(on_contact_address, |text| Action::ContactAddress(text.to_string()));
     on!(on_rename_contact, |name| Action::RenameContact(name.to_string()));
@@ -2105,8 +2105,8 @@ mod tests {
         app.set_dd(phone.clone());
         redraw();
         assert!(labelled(&ui, "phone").is_some() && labelled(&ui, "Your device").is_some());
-        assert!(labelled(&ui, "Call").is_some() && labelled(&ui, "Video call").is_some());
-        assert!(labelled(&ui, "Set address").is_some(), "where to try it");
+        assert!(labelled(&ui, "Audio Call").is_some() && labelled(&ui, "Video Call").is_some());
+        assert!(labelled(&ui, "Set its address").is_some() && labelled(&ui, "Edit").is_some(), "where to try it, and no rename");
         let typed_for = |typed: &str| crate::DeviceDetails { typed: typed.into(), ..phone.clone() };
         app.set_dd(typed_for("home.example.net:5000"));
         redraw();
@@ -2120,8 +2120,9 @@ mod tests {
         click(ui.window(), middle(&labelled(&ui, "Relays for your other devices").expect("relaying")));
         app.set_dd(crate::DeviceDetails { name: "desktop".into(), this: true, linked: false, ..phone });
         redraw();
-        assert!(labelled(&ui, "This device").is_some() && labelled(&ui, "Rename").is_some());
-        assert!(labelled(&ui, "Remove…").is_none() && labelled(&ui, "Relays for your other devices").is_none() && labelled(&ui, "Set address").is_none() && labelled(&ui, "Scan its code").is_none());
+        assert!(labelled(&ui, "This device").is_some() && labelled(&ui, "Edit").is_some(), "renamed here");
+        assert!(labelled(&ui, "Max sending").is_some() && labelled(&ui, "Max receiving").is_some());
+        assert!(labelled(&ui, "Remove…").is_none() && labelled(&ui, "Relays for your other devices").is_none() && labelled(&ui, "Set its address").is_none() && labelled(&ui, "Scan its code").is_none());
         app.set_dd(crate::DeviceDetails::default());
         app.set_pd(crate::PeerDetails { me: true, ..Default::default() });
         app.set_device_code("swarm-device:abc?a=fd99::1&s=xyz".into());

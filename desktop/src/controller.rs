@@ -175,8 +175,10 @@ pub enum Action {
     DeviceRelay(bool),
     /// This device dials no one (true), or dials again.
     DeviceReceiveOnly(bool),
-    DeviceBandwidthLimit(String),
-    DeviceReceiveLimit(String),
+    /// This device's limits, sending and receiving, as `rate_choices`
+    /// lists them.
+    DeviceBandwidthLimit(usize),
+    DeviceReceiveLimit(usize),
     /// Where to try the device chosen under You.
     DeviceAddress(String),
     ContactAddress(String),
@@ -1526,12 +1528,18 @@ impl State {
                 self.say(actions::receive_only(&node, yes));
                 self.refresh();
             }
-            Action::DeviceBandwidthLimit(text) => {
-                self.say(actions::bandwidth_limit(&node, &text));
+            Action::DeviceBandwidthLimit(at) => {
+                let current = node.bandwidth_limit();
+                if let Some(limit) = actions::rate_chosen(at, current).filter(|limit| *limit != current) {
+                    self.say(actions::bandwidth_limit(&node, &limit.map(swarm_core::node::format_bitrate).unwrap_or_default()));
+                }
                 self.refresh();
             }
-            Action::DeviceReceiveLimit(text) => {
-                self.say(actions::receive_limit(&node, &text));
+            Action::DeviceReceiveLimit(at) => {
+                let current = node.receive_limit();
+                if let Some(limit) = actions::rate_chosen(at, current).filter(|limit| *limit != current) {
+                    self.say(actions::receive_limit(&node, &limit.map(swarm_core::node::format_bitrate).unwrap_or_default()));
+                }
                 self.refresh();
             }
             Action::DeviceAddress(text) => {

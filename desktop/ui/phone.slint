@@ -419,7 +419,7 @@ export component PhoneWindow inherits Window {
 
                 if open && view == Pane.peers && peer-form == 0: Page {
                     if App.pd.shown: ContactDetails { phone: true; label-width: 150px; chat => { to-chat(); } add-people => { picking = 3; } done => { focus-keys(); } }
-                    if App.dd.shown: DevicePanel { label-width: 90px; done => { focus-keys(); } }
+                    if App.dd.shown: DevicePanel { done => { focus-keys(); } }
                     if App.pd.me && App.device-code != "": DeviceCodeCard { side: 240px; done => { focus-keys(); } }
                     if App.pd.me: HorizontalLayout {
                         spacing: 12px; alignment: start;
