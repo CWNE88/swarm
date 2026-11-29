@@ -1,5 +1,5 @@
 import { Button, LineEdit, ListView, ScrollView, CheckBox, ComboBox, Palette, ProgressIndicator } from "std-widgets.slint";
-import { Row, ChatLine, Member, CallMember, CodeRead, PostItem, TransferItem, Hint, Detail, Roles, Dim, Tip, HelpLabel, SettingRow, Page, Panel, FieldLine, AddressSetter, Labelled, Tab, CallButton, WhyButton, ChatHeader, ChoiceLine, Answering, Picker, DevicePanel, DeviceCodeCard, CallStage, Avatar, RingAvatar, NoPicture, ContactCode, CodeScanner, Pictured, LevelBar, HintItem, Chat, TypingBox, PostList, Dialog, Tabs, App, FirstRunCard, LockedCard, UnlockCard, WordsCard, SettingsPage, YouEditor, BlockedKeys, TransferList, Asks, Pane, Panes, Setting, Answer, NearbyList, RequestAnswer, TransferAnswer, AvatarStep, SoundStep, NoteKind, RowKind, LineKind, TransferState, PeerState, Controlling, KeyCommand, Typing, HelpList, HelpPage, HelpPicture, QrBig, HelpRow, HelpBlock, HelpKind, FileColumns } from "parts.slint";
+import { Row, ChatLine, Member, CallMember, CodeRead, PostItem, TransferItem, Hint, Detail, Roles, Dim, Tip, HelpLabel, SettingRow, Page, Panel, FieldLine, AddressSetter, AddressEditor, DetailRow, Labelled, Tab, CallButton, WhyButton, ChatHeader, ChoiceLine, Answering, Picker, DevicePanel, DeviceCodeCard, CallStage, Avatar, RingAvatar, NoPicture, ContactCode, CodeScanner, Pictured, LevelBar, HintItem, Chat, TypingBox, PostList, Dialog, Tabs, App, FirstRunCard, LockedCard, UnlockCard, WordsCard, SettingsPage, YouEditor, BlockedKeys, TransferList, Asks, Pane, Panes, Setting, Answer, NearbyList, RequestAnswer, TransferAnswer, AvatarStep, SoundStep, NoteKind, RowKind, LineKind, TransferState, PeerState, Controlling, KeyCommand, Typing, HelpList, HelpPage, HelpPicture, QrBig, HelpRow, HelpBlock, HelpKind, FileColumns } from "parts.slint";
 export { PhoneWindow } from "phone.slint";
 export { App, Row, ChatLine, Member, CallMember, PostItem, TransferItem, Hint, Detail, Roles, Pane, Panes, Setting, Answer, RequestAnswer, TransferAnswer, AvatarStep, SoundStep, NoteKind, RowKind, LineKind, TransferState, PeerState, Controlling, KeyCommand, HelpRow, HelpBlock, HelpKind } from "parts.slint";
 
@@ -82,6 +82,11 @@ export component AppWindow inherits Window {
     property <string> post-draft;
     property <string> req-name;
     property <string> group-name;
+    // Renaming the contact chosen, in their details' top line.
+    property <bool> renaming;
+    property <string> rename-text;
+    property <string> renaming-key: App.pd.key;
+    changed renaming-key => { renaming = false; }
     property <int> box-token;
     property <int> post-token;
     property <int> page-token;
@@ -203,7 +208,7 @@ export component AppWindow inherits Window {
         else if (c == KeyCommand.block-request) { App.request(RequestAnswer.block); }
         else if (c == KeyCommand.follow-form) { f-code = ""; f-address = ""; f-key = ""; peer-form = 3; }
         else if (c == KeyCommand.add-form) { open-peer-form(false); }
-        else if (c == KeyCommand.edit-form) { open-peer-form(true); }
+        else if (c == KeyCommand.edit-form && App.pd.shown) { rename-text = App.pd.name; renaming = true; }
         else if (c == KeyCommand.remove-peer) { App.remove-peer(); }
         else if (c == KeyCommand.cycle-answer) { App.cycle-answer(); }
         else if (c == KeyCommand.remove-device) { App.device-remove(); }
@@ -720,44 +725,74 @@ export component AppWindow inherits Window {
                             Page { column: 100000px; centred: false; VerticalLayout {
                                 spacing: 8px; alignment: start;
                                 if App.pd.shown: HorizontalLayout {
-                                    spacing: 10px; alignment: start;
-                                    if App.pd.pictured: Avatar { source: App.pd-avatar; width: 64px; }
-                                    VerticalLayout {
-                                        alignment: center; spacing: 2px;
-                                        Text { text: App.pd.name; color: Roles.colour(1); font-weight: 700; }
+                                    spacing: 10px;
+                                    RingAvatar { source: App.pd-avatar; pictured: App.pd.pictured; letter: App.pd.letter; ring: App.pd.ring; width: 64px; }
+                                    if !renaming: VerticalLayout {
+                                        alignment: center; spacing: 2px; horizontal-stretch: 1;
+                                        Text { text: App.pd.name; color: Roles.colour(1); font-weight: 700; wrap: word-wrap; }
                                         if App.pd.says != "": Text { text: "“" + App.pd.says + "”"; color: Dim.text; font-italic: true; wrap: word-wrap; }
                                     }
+                                    if !renaming: VerticalLayout { alignment: center; Button { text: "Edit"; clicked => { rename-text = App.pd.name; renaming = true; } } }
+                                    if renaming: HorizontalLayout {
+                                        spacing: 6px; horizontal-stretch: 1; alignment: stretch;
+                                        VerticalLayout { alignment: center; horizontal-stretch: 1; LineEdit { text <=> rename-text; input-method-hints: Typing.name; placeholder-text: "blank: the name they go by"; accepted => { App.rename-contact(rename-text); renaming = false; focus-keys(); } } }
+                                        VerticalLayout { alignment: center; Button { text: "Save"; primary: true; clicked => { App.rename-contact(rename-text); renaming = false; focus-keys(); } } }
+                                        VerticalLayout { alignment: center; Button { text: "Cancel"; clicked => { renaming = false; focus-keys(); } } }
+                                    }
                                 }
+                                if App.pd.shown: ContactCode { theirs: true; bare: true; }
                                 if App.pd.shown: Rectangle { height: 4px; }
-                                if App.pd.shown: FieldLine { label: "status"; value: App.pd.status; }
-                                if App.pd.shown: VerticalLayout {
-                                    spacing: 2px;
-                                    for f[i] in App.pd-places: FieldLine { label: f.label; value: f.value; padding-top: i > 0 && f.label != "" ? 6px : 0px; }
+                                if App.pd.shown: DetailRow { label: "Key"; TextInput { text: App.pd.key; read-only: true; color: Palette.foreground; horizontal-stretch: 1; wrap: char-wrap; min-height: 22px; vertical-alignment: center; } }
+                                if App.pd.shown: DetailRow { label: "Status"; TextInput { text: App.pd.status; read-only: true; color: Palette.foreground; horizontal-stretch: 1; wrap: word-wrap; min-height: 22px; vertical-alignment: center; } }
+                                if App.pd.shown: ChoiceLine {
+                                    label: "Max bandwidth"; label-width: 150px; model: App.pd-limit-choices; current: App.pd.limit-index;
+                                    chosen(i) => { App.set-contact-limit(i); focus-keys(); }
                                 }
-                                if App.pd.shown: AddressSetter { current: App.pd.address; help: "Where to find them, if they've moved or you've a better address for them: an IP address or host name (a dynamic-DNS name, say, looked up at each try, so they're still found when the IP behind it changes), with :port if it isn't 1977; several are separated by commas. Or paste a swarm: code they've sent. Kept in place of what was there, on all your devices, and tried at once."; set(text) => { App.contact-address(text); focus-keys(); } }
-                                if App.pd.shown: FieldLine { label: "key"; value: App.pd.key; }
-                                if App.pd.shown: FieldLine { label: "cover"; value: App.pd.cover; }
-                                if App.pd.shown: FieldLine { label: "their files"; value: App.pd.files; }
-                                if App.pd.shown: ChoiceLine { label: "their calls"; model: Answering.choices; current: App.pd.answer-index; chosen(i) => { App.set-answer(i); focus-keys(); } }
-                                if App.pd.shown: HorizontalLayout {
-                                    spacing: 8px; alignment: start;
-                                    CheckBox { text: "May control your screen without asking"; checked: App.pd.control; toggled => { App.set-control(self.checked); focus-keys(); } }
-                                    HelpLabel { label: ""; help: "Lets them see and use your screen as soon as they ask in a call: it's shared with them if it isn't already, with no Allow to press, so nobody need be at this end. For someone you trust to help when you can't see the screen. Take back control, or moving your own mouse, still works as ever."; }
+                                if App.pd.shown: ChoiceLine {
+                                    label: "Cover bandwidth"; label-width: 150px; model: App.pd-cover-choices; current: App.pd.cover-index;
+                                    chosen(i) => { App.set-contact-cover(i); focus-keys(); }
                                 }
-                                if App.pd.shown: ChoiceLine { label: "messages"; model: Answering.timers; current: App.pd.timer-index; chosen(i) => { App.set-timer(i); focus-keys(); } }
+                                if App.pd.shown: ChoiceLine { label: "Their calls"; label-width: 150px; model: Answering.choices; current: App.pd.answer-index; chosen(i) => { App.set-answer(i); focus-keys(); } }
+                                if App.pd.shown: DetailRow {
+                                    label: "Auto allow control";
+                                    help: "Lets them see and use your screen as soon as they ask in a call: it's shared with them if it isn't already, with no Allow to press, so nobody need be at this end. For someone you trust to help when you can't see the screen. Take back control, or moving your own mouse, still works as ever.";
+                                    CheckBox { text: ""; checked: App.pd.control; toggled => { App.set-control(self.checked); focus-keys(); } }
+                                    Rectangle { horizontal-stretch: 1; }
+                                }
+                                if App.pd.shown: DetailRow {
+                                    label: "Auto save files";
+                                    help: "Files they send are saved in this folder straight away, without asking. Off, you're asked each time.";
+                                    VerticalLayout { alignment: center; CheckBox { text: ""; checked: App.pd.saving; toggled => { App.auto-save(self.checked); focus-keys(); } } }
+                                    if App.pd.saving: TextInput { text: App.pd.receive; read-only: true; color: Palette.foreground; horizontal-stretch: 1; wrap: char-wrap; vertical-alignment: center; }
+                                    if App.pd.saving: Button { text: "Change…"; clicked => { App.save-folder(); focus-keys(); } }
+                                    if !App.pd.saving: Rectangle { horizontal-stretch: 1; }
+                                }
+                                if App.pd.shown: ChoiceLine { label: "Message lifetime"; label-width: 150px; model: Answering.timers; current: App.pd.timer-index; chosen(i) => { App.set-timer(i); focus-keys(); } }
                                 if App.pd.shown: Rectangle { height: 4px; }
                                 if App.pd.shown: HorizontalLayout {
                                     spacing: 6px;
                                     Button { text: "Chat"; clicked => { go(Pane.mine); } }
-                                    WhyButton { text: "Call"; why: App.call.call-why; clicked => { App.place-call(false); focus-keys(); } }
-                                    WhyButton { text: "Video call"; why: App.call.video-why; clicked => { App.place-call(true); focus-keys(); } }
-                                    Button { text: "Send a file"; clicked => { App.send-file(); focus-keys(); } }
-                                    Button { text: "Edit…"; clicked => { open-peer-form(true); } }
+                                    WhyButton { text: "Audio Call"; why: App.call.call-why; clicked => { App.place-call(false); focus-keys(); } }
+                                    WhyButton { text: "Video Call"; why: App.call.video-why; clicked => { App.place-call(true); focus-keys(); } }
+                                    Button { text: "Send File"; clicked => { App.send-file(); focus-keys(); } }
                                     Rectangle { horizontal-stretch: 1; }
-                                    Button { text: App.peer.asked ? "Cancel request…" : "Delete…"; clicked => { App.remove-peer(); focus-keys(); } }
+                                    Button { text: App.peer.asked ? "Cancel request…" : "Remove…"; clicked => { App.remove-peer(); focus-keys(); } }
                                 }
                                 if App.pd.shown: Rectangle { height: 4px; }
-                                if App.pd.shown: ContactCode { theirs: true; }
+                                if App.pd.shown: DetailRow { label: "Address in use"; TextInput { text: App.pd.in-use; read-only: true; color: Palette.foreground; horizontal-stretch: 1; wrap: word-wrap; min-height: 22px; vertical-alignment: center; } }
+                                if App.pd.shown: DetailRow {
+                                    label: "Set their address";
+                                    help: "Where to find them, if they've moved or you've a better address for them: an IP address or host name (a dynamic-DNS name, say, looked up at each try, so they're still found when the IP behind it changes), with :port if it isn't 1977; several are separated by commas. Or paste a swarm: code they've sent. Kept in place of what was there, on all your devices, and tried at once.";
+                                    AddressEditor {
+                                        current: App.pd.address; horizontal-stretch: 1;
+                                        help: "An IP address or host name, with :port if it isn't 1977; several separated by commas. Or paste a swarm: code they've sent.";
+                                        set(text) => { App.contact-address(text); focus-keys(); }
+                                    }
+                                }
+                                if App.pd.shown: VerticalLayout {
+                                    spacing: 2px;
+                                    for f[i] in App.pd-addresses: FieldLine { label: f.label; value: f.value; label-width: 150px; padding-top: i > 0 && f.label != "" ? 6px : 0px; }
+                                }
                                 if App.dd.shown: DevicePanel { done => { focus-keys(); } }
                                 if App.pd.me && App.device-code != "": DeviceCodeCard { done => { focus-keys(); } }
                                 if App.pd.me && App.device-code != "": Rectangle { height: 4px; }

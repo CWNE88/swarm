@@ -475,8 +475,8 @@ export component ChoiceLine inherits HorizontalLayout {
 // SetAnswer), and after how long messages delete themselves
 // (disappearing::CHOICES).
 export global Answering {
-    out property <[string]> choices: ["ring as usual", "answered automatically, voice only", "answered automatically, video too"];
-    out property <[string]> timers: ["kept", "deleted after an hour", "deleted after a day", "deleted after a week"];
+    out property <[string]> choices: ["Ring normally", "Answer voice only", "Answer with video"];
+    out property <[string]> timers: ["Keep", "Delete after an hour", "Delete after a day", "Delete after a week"];
 }
 
 // A voice's level, 0 to 1, as a meter shows it (app's meter.rs): green,
@@ -601,8 +601,10 @@ export component CallStage inherits Rectangle {
 export component ContactCode inherits VerticalLayout {
     in property <length> side: 200px;
     in property <bool> theirs;
+    // The code and its line alone, without what they're for.
+    in property <bool> bare;
     spacing: 6px; alignment: start;
-    Text {
+    if !root.bare: Text {
         text: root.theirs ? "Their details at once, to pass on: this code, scanned in someone's Add a contact, or the line under it."
             : "Or all of it at once: this code, scanned in their Add a contact, or the line under it.";
         color: Dim.text; wrap: word-wrap;
@@ -614,7 +616,7 @@ export component ContactCode inherits VerticalLayout {
             TouchArea { mouse-cursor: pointer; clicked => { App.qr-big = root.theirs ? 2 : 1; } }
         }
     }
-    Text { text: "Tap the code to show it full screen."; color: Dim.text; font-size: 11px; wrap: word-wrap; }
+    if !root.bare: Text { text: "Tap the code to show it full screen."; color: Dim.text; font-size: 11px; wrap: word-wrap; }
     TextInput { text: root.theirs ? App.pd.contact : App.me.contact; read-only: true; color: Palette.foreground; wrap: char-wrap; font-size: 11px; }
     if !root.theirs: Text { text: "Anyone who sees the code, in a screenshot or a video call, sees your addresses."; color: Dim.text; font-size: 11px; wrap: word-wrap; }
 }
@@ -1338,6 +1340,17 @@ export struct PeerDetails {
     receive: string,
     me: bool,
     request: bool,
+    // The circle's letter without a picture, and its ring (as Row's).
+    letter: string,
+    ring: int,
+    // The connection in use, or "not connected".
+    in-use: string,
+    // Their limit and cover, as App.pd-limit-choices' and
+    // App.pd-cover-choices' index.
+    limit-index: int,
+    cover-index: int,
+    // Their files are saved without asking (to `receive`).
+    saving: bool,
 }
 
 // Someone asking to be added: what they're called, their key, where
@@ -1610,6 +1623,11 @@ export global App {
     in property <image> pd-avatar;
     in property <image> pd-qr;
     in property <[Detail]> pd-places;
+    // Where they're said to be, and where else they've been seen: one
+    // address a row, the label on the first of each.
+    in property <[Detail]> pd-addresses;
+    in property <[string]> pd-limit-choices;
+    in property <[string]> pd-cover-choices;
     // Settings: everyone removed or blocked (name, which).
     // Blocked keys, under You: the name each last gave (label) and key.
     in property <[Detail]> blocked;
@@ -1775,6 +1793,16 @@ export global App {
     callback device-receive-limit(string);
     callback device-address(string);
     callback contact-address(string);
+    // The chosen contact renamed here (their name alone).
+    callback rename-contact(string);
+    // Their limit and cover, as App.pd-limit-choices' and
+    // App.pd-cover-choices' index.
+    callback set-contact-limit(int);
+    callback set-contact-cover(int);
+    // Their files saved without asking: on asks for the folder.
+    callback auto-save(bool);
+    // A new folder for their files to be saved in.
+    callback save-folder();
     callback join-user(string, string, string, string);
     callback unblock(int);
     callback quit();
@@ -2034,6 +2062,30 @@ export component AddressSetter inherits HorizontalLayout {
     }
     Button { text: "Set address"; enabled: root.typed != root.current && (root.typed != "" || root.clearable); clicked => { root.set(root.typed); } }
     HelpLabel { label: ""; help: root.help; }
+}
+
+// A line of a contact's details: its label, then what's there.
+export component DetailRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> help;
+    in property <length> label-width: 150px;
+    spacing: 12px;
+    HelpLabel { label: root.label; help: root.help; width: root.label-width; }
+    @children
+}
+
+// A contact's address, as typed: shown, with Edit to change it (an
+// AddressSetter's field, Set address keeping it).
+export component AddressEditor inherits HorizontalLayout {
+    in property <string> current;
+    in property <string> help;
+    property <bool> editing;
+    callback set(string);
+    spacing: 6px;
+    if !root.editing: TextInput { text: root.current != "" ? root.current : "none"; read-only: true; color: Palette.foreground; horizontal-stretch: 1; wrap: word-wrap; vertical-alignment: center; }
+    if !root.editing: Button { text: "Edit"; clicked => { root.editing = true; } }
+    if root.editing: AddressSetter { current: root.current; help: root.help; horizontal-stretch: 1; set(text) => { root.editing = false; root.set(text); } }
+    if root.editing: Button { text: "Cancel"; clicked => { root.editing = false; } }
 }
 
 // One of this device's limits (bandwidth, receive): the field holds
