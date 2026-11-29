@@ -226,9 +226,10 @@ export component HelpLabel inherits Rectangle {
     in property <string> label;
     in property <string> help;
     min-height: 22px;
-    HorizontalLayout {
-        alignment: start;
-        Text { text: root.label; color: Dim.text; vertical-alignment: center; overflow: elide; }
+    // Wrapped, not cut short, when its column is narrow.
+    VerticalLayout {
+        alignment: center;
+        Text { text: root.label; color: Dim.text; vertical-alignment: center; wrap: word-wrap; }
     }
     hover := TouchArea {
         clicked => {
@@ -261,7 +262,8 @@ export component SettingRow inherits HorizontalLayout {
     in property <string> label;
     in property <string> help;
     spacing: 8px;
-    HelpLabel { label: root.label; help: root.help; width: Look.phone ? 118px : 180px; }
+    // Up to 180px, less in a narrow window, leaving room for what's set.
+    HelpLabel { label: root.label; help: root.help; width: Look.phone ? 118px : clamp(root.width * 0.3, 100px, 180px); }
     @children
 }
 
@@ -2036,11 +2038,16 @@ export component YouEditor inherits VerticalLayout {
         label: "They see you at"; help: "Where your contacts see your connections come from, when it isn't one of this device's own addresses: behind a router, its public address. Use this puts it in the field above, for you to check (and add :port to) before Set.";
         VerticalLayout {
             spacing: 4px; horizontal-stretch: 1;
+            // The address and how it was seen wrap, so Use this stays in
+            // sight in a narrow window or at a large text size.
             for s in App.seen-at: HorizontalLayout {
                 spacing: 8px;
-                TextInput { text: s.label; read-only: true; color: Palette.foreground; vertical-alignment: center; }
-                Text { text: "(" + s.value + ")"; color: Dim.text; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-                Button { text: "Use this"; clicked => { new-manual = s.label; } }
+                VerticalLayout {
+                    alignment: center; horizontal-stretch: 1;
+                    TextInput { text: s.label; read-only: true; single-line: false; wrap: char-wrap; color: Palette.foreground; min-width: 0px; }
+                    Text { text: "(" + s.value + ")"; color: Dim.text; wrap: word-wrap; min-width: 0px; }
+                }
+                VerticalLayout { alignment: center; Button { text: "Use this"; clicked => { new-manual = s.label; } } }
             }
         }
     }
@@ -2421,7 +2428,7 @@ export component SettingsPage inherits VerticalLayout {
                 spacing: 10px;
                 SettingRow {
                     label: "Camera"; help: "For calls and the preview, from the next time it's turned on. The preview shows how you'll look (w opens it).";
-                    ComboBox { horizontal-stretch: 1; model: App.cameras; current-index: App.settings.camera-index; selected => { App.set-setting(Setting.camera, self.current-index); } }
+                    ComboBox { horizontal-stretch: 1; min-width: 80px; model: App.cameras; current-index: App.settings.camera-index; selected => { App.set-setting(Setting.camera, self.current-index); } }
                     Button { text: App.preview-shown ? "Close preview" : "Preview"; enabled: !App.call.video-shown; clicked => { App.preview(!App.preview-shown); root.done(); } }
                 }
                 if App.preview-shown && !App.me.avatar-taking: HorizontalLayout {
