@@ -112,17 +112,15 @@ Selecting a contact shows their details. At the top are their picture, their nam
 - **Max bandwidth** – the most that goes between this device and them, each way: No limit, or from 32kb/s to 4Mb/s. What you send them is held under it, call video included, and they're asked to send you no more. Files are sent and asked for no faster. Cover over it starts a new connection under it. Voice isn't held back, so a call still works at the lowest settings, but the lower it is, the rougher the video. It's this device's own, as the bandwidth limit is (see [[Device profile]]).
 - **Cover bandwidth** – the cover rate with them, Off or from 32kb/s to 4Mb/s (see [[Cover privacy]]). If you've set a default cover rate, the first choice is that default instead of Off. A rate required of them too stays required.
 - **Their calls** – Ring normally, Answer voice only or Answer with video (see [[Answering by itself]]).
-- **Auto allow control** – a tick lets them see and use your screen as soon as they ask during a call, with no Allow to press: it's shared with them if it isn't already (see [[Allowing remote control of desktop]]). Not on a phone, which is never controlled.
+- **Auto allow control** – not on a phone, which is never controlled. A tick lets them see and use your screen as soon as they ask during a call, with no Allow to press: it's shared with them if it isn't already (see [[Allowing remote control of desktop]]).
 - **Auto save files** – a tick asks for a folder, and their files are saved there straight away without asking (see [[File transfers]]). Change… picks another folder.
 - **Message lifetime** – Keep, or delete after an hour, a day or a week, on both sides (see [[Messages that delete themselves]]).
 
-Then the buttons: Chat, Audio Call, Video Call, Send File, and on the right Remove…. Under them is where they are:
+Then the buttons: Chat, Audio Call, Video Call, Send File, and on the right Remove… (on a phone, Add people… too). Under them is where they are:
 - **Address in use** – the connection to them now, this end first, or "not connected".
 - **Set their address** – the address you have for them, with **Edit** to change it, the same as for one of your own devices (see [[Device profile]]). Change it and press Set address (or Enter) to try them there at once. Give an IP address or a host name, with `:port` if it isn't 1977; several are separated by commas. A host name (from a dynamic DNS service, say) is looked up afresh each time they're dialled, so they're still found when the IP behind it changes. The lookup never holds up their other addresses: its last answer is used while it's looked up again, and kept when the lookup can't be done (no DNS for a while). Their code, pasted in, gives the addresses in it; someone else's changes nothing. It reaches your other devices. In the terminal, press i with them selected.
 - **Available addresses** – where they last told you they are, and when.
 - **Previous addresses** – where else they've been reached.
-
-On a phone the details are in an older order, and Edit… under the buttons changes their name, address, key and cover rate, and chooses the folder for their files.
 A name is only a label: two contacts can have the same one, since each is really their key. In lists where you have to pick one of them, they are told apart by a bit of their key, as Bob~Ab3xYz, and typing that form works too. A rename on one of your devices reaches the others. To go back to the name they go by, clear the name in Edit and save: they're called what they call themselves again, and it follows them when they change it, as when you add someone without a name. That reaches your other devices too.
 
 #### Requests
@@ -135,7 +133,7 @@ Until you add them, anything they send waits on their device: you don't receive 
 A request reaches whichever of your devices they connect to, and is shown on all of them; what you choose on one is done on the others too.
 
 #### Deleting a contact
-Remove… (Delete… on a phone) asks whether to delete them or block them:
+Remove… asks whether to delete them or block them:
 - **Delete** – everything Swarm keeps about them goes, on all your devices: your chat with them, messages still waiting to go to them, their posts, name, status and picture, where they can be reached, what you set for them and your file transfers with them. Files they sent you stay where they were saved, and their messages in groups stay with the group. Nothing of them is left, so they can ask to be added again later.
 - **Block** – the same, but their key is kept, with the name they last gave, so they can't ask again. Blocked keys are listed at the foot of You (see [[Your information]]).
 Your other devices are told, and delete them too. Until each of them has heard, a line saying they were deleted is kept; then that goes as well.
@@ -166,7 +164,7 @@ Contacts are added by their public key, which is their identity. An IP address (
 The quickest way is their code: a line starting `swarm:` that holds their key, addresses and name. They find it under You in their Swarm, with its QR code. Paste it into Their code, at the top of Add a contact, and the fields below fill themselves in; check them, then press Save. If they're nearby, they can show the QR code instead, and Scan a QR code reads it. In the terminal, paste the code at the address step.
 Add a contact and Follow someone take the whole of the right-hand side. Under the form, **Discover locally advertised contacts** lists everyone on the same network as this device who is discoverable (see [[Your information]]): their name, the start of their key, and their addresses here. Someone with several devices on the network is one row. Add (or Follow) puts their code in the form, which fills itself in; check it and press Save. People already in your contacts are at the end, greyed; your own devices and anyone you've blocked aren't shown. Swarm only looks while the form is open. In the terminal, press Tab at the address step to put the next one's code in (Shift+Tab the one before), then Enter.
 Anyone on a network can claim any name. A key found this way is checked when you connect, as any key is, but whether it's really your friend's is for you to tell: if in doubt, ask them to read you the start of their key.
-If a contact has moved and can't be reached, ask them for their code again. Choose Edit beside Set their address and paste the code in, then Set address (on a phone, Edit… and Their new code): it fills in their new addresses, and keeps the name you have for them. A code for someone else changes nothing. In the terminal, paste it at the address step of `u`.
+If a contact has moved and can't be reached, ask them for their code again. Choose Edit beside Set their address and paste the code in, then Set address: it fills in their new addresses, and keeps the name you have for them. A code for someone else changes nothing. In the terminal, paste it at the address step of `u`.
 Both of you have to add each other. Once they have added you too, they show as online whenever their Swarm is running.
 
 Send your key by a route you trust: in person, in a message where they know it's really you, or on a call. Swarm can't tell whether a key you were given was swapped by someone on the way.

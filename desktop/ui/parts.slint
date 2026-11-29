@@ -2088,6 +2088,110 @@ export component AddressEditor inherits HorizontalLayout {
     if root.editing: Button { text: "Cancel"; clicked => { root.editing = false; } }
 }
 
+// A contact's details (App.pd), the same in the window and on a phone:
+// their picture and name (Edit renames them here), their code, the lines
+// every contact has, what can be done with them, and where they are.
+export component ContactDetails inherits VerticalLayout {
+    in property <length> label-width: 150px;
+    in property <bool> phone;
+    property <bool> renaming;
+    property <string> rename-text;
+    property <string> shown-key: App.pd.key;
+    changed shown-key => { root.renaming = false; }
+    callback chat();
+    callback add-people();
+    // Something done: the keys back to the window.
+    callback done();
+    // Counted up: Edit their name, as if pressed.
+    in property <int> rename-asked;
+    changed rename-asked => { root.rename-text = App.pd.name; root.renaming = true; }
+    spacing: 8px; alignment: start;
+    HorizontalLayout {
+        spacing: 10px;
+        RingAvatar { source: App.pd-avatar; pictured: App.pd.pictured; letter: App.pd.letter; ring: App.pd.ring; width: 64px; }
+        if !root.renaming: VerticalLayout {
+            alignment: center; spacing: 2px; horizontal-stretch: 1;
+            Text { text: App.pd.name; color: Roles.colour(1); font-weight: 700; wrap: word-wrap; }
+            if App.pd.says != "": Text { text: "“" + App.pd.says + "”"; color: Dim.text; font-italic: true; wrap: word-wrap; }
+        }
+        if !root.renaming: VerticalLayout { alignment: center; Button { text: "Edit"; clicked => { root.rename-text = App.pd.name; root.renaming = true; } } }
+        if root.renaming: HorizontalLayout {
+            spacing: 6px; horizontal-stretch: 1; alignment: stretch;
+            VerticalLayout { alignment: center; horizontal-stretch: 1; LineEdit { text <=> root.rename-text; input-method-hints: Typing.name; placeholder-text: "blank: the name they go by"; accepted => { App.rename-contact(root.rename-text); root.renaming = false; root.done(); } } }
+            VerticalLayout { alignment: center; Button { text: "Save"; primary: true; clicked => { App.rename-contact(root.rename-text); root.renaming = false; root.done(); } } }
+            VerticalLayout { alignment: center; Button { text: "Cancel"; clicked => { root.renaming = false; root.done(); } } }
+        }
+    }
+    ContactCode { theirs: true; bare: true; side: root.phone ? 240px : 200px; }
+    Rectangle { height: 4px; }
+    DetailRow { label: "Key"; TextInput { text: App.pd.key; read-only: true; single-line: false; color: Palette.foreground; horizontal-stretch: 1; wrap: char-wrap; min-height: 22px; vertical-alignment: center; } }
+    DetailRow { label: "Status"; TextInput { text: App.pd.status; read-only: true; single-line: false; color: Palette.foreground; horizontal-stretch: 1; wrap: word-wrap; min-height: 22px; vertical-alignment: center; } }
+    ChoiceLine {
+        label: "Max bandwidth"; label-width: root.label-width; model: App.pd-limit-choices; current: App.pd.limit-index;
+        chosen(i) => { App.set-contact-limit(i); root.done(); }
+    }
+    ChoiceLine {
+        label: "Cover bandwidth"; label-width: root.label-width; model: App.pd-cover-choices; current: App.pd.cover-index;
+        chosen(i) => { App.set-contact-cover(i); root.done(); }
+    }
+    ChoiceLine { label: "Their calls"; label-width: root.label-width; model: Answering.choices; current: App.pd.answer-index; chosen(i) => { App.set-answer(i); root.done(); } }
+    if !root.phone: DetailRow {
+        label: "Auto allow control";
+        help: "Lets them see and use your screen as soon as they ask in a call: it's shared with them if it isn't already, with no Allow to press, so nobody need be at this end. For someone you trust to help when you can't see the screen. Take back control, or moving your own mouse, still works as ever.";
+        CheckBox { text: ""; checked: App.pd.control; toggled => { App.set-control(self.checked); root.done(); } }
+        Rectangle { horizontal-stretch: 1; }
+    }
+    DetailRow {
+        label: "Auto save files";
+        help: "Files they send are saved in this folder straight away, without asking. Off, you're asked each time.";
+        VerticalLayout { alignment: center; CheckBox { text: ""; checked: App.pd.saving; toggled => { App.auto-save(self.checked); root.done(); } } }
+        if App.pd.saving: TextInput { text: App.pd.receive; read-only: true; single-line: false; color: Palette.foreground; horizontal-stretch: 1; wrap: char-wrap; vertical-alignment: center; }
+        if App.pd.saving: Button { text: "Change…"; clicked => { App.save-folder(); root.done(); } }
+        if !App.pd.saving: Rectangle { horizontal-stretch: 1; }
+    }
+    ChoiceLine { label: "Message lifetime"; label-width: root.label-width; model: Answering.timers; current: App.pd.timer-index; chosen(i) => { App.set-timer(i); root.done(); } }
+    Rectangle { height: 4px; }
+    if !root.phone: HorizontalLayout {
+        spacing: 6px;
+        Button { text: "Chat"; clicked => { root.chat(); } }
+        WhyButton { text: "Audio Call"; why: App.call.call-why; clicked => { App.place-call(false); root.done(); } }
+        WhyButton { text: "Video Call"; why: App.call.video-why; clicked => { App.place-call(true); root.done(); } }
+        Button { text: "Send File"; clicked => { App.send-file(); root.done(); } }
+        Rectangle { horizontal-stretch: 1; }
+        Button { text: App.peer.asked ? "Cancel request…" : "Remove…"; clicked => { App.remove-peer(); root.done(); } }
+    }
+    if root.phone: GridLayout {
+        spacing: 6px;
+        Row {
+            Button { text: "Chat"; primary: true; clicked => { root.chat(); } }
+            Button { text: "Send File"; clicked => { App.send-file(); root.done(); } }
+        }
+        Row {
+            WhyButton { text: "Audio Call"; why: App.call.call-why; clicked => { App.place-call(false); root.done(); } }
+            WhyButton { text: "Video Call"; why: App.call.video-why; clicked => { App.place-call(true); root.done(); } }
+        }
+        Row {
+            Button { text: "Add people…"; clicked => { root.add-people(); } }
+            Button { text: App.peer.asked ? "Cancel request…" : "Remove…"; clicked => { App.remove-peer(); root.done(); } }
+        }
+    }
+    Rectangle { height: 4px; }
+    DetailRow { label: "Address in use"; TextInput { text: App.pd.in-use; read-only: true; single-line: false; color: Palette.foreground; horizontal-stretch: 1; wrap: word-wrap; min-height: 22px; vertical-alignment: center; } }
+    DetailRow {
+        label: "Set their address";
+        help: "Where to find them, if they've moved or you've a better address for them: an IP address or host name (a dynamic-DNS name, say, looked up at each try, so they're still found when the IP behind it changes), with :port if it isn't 1977; several are separated by commas. Or paste a swarm: code they've sent. Kept in place of what was there, on all your devices, and tried at once.";
+        AddressEditor {
+            current: App.pd.address; horizontal-stretch: 1;
+            help: "An IP address or host name, with :port if it isn't 1977; several separated by commas. Or paste a swarm: code they've sent.";
+            set(text) => { App.contact-address(text); root.done(); }
+        }
+    }
+    VerticalLayout {
+        spacing: 2px;
+        for f[i] in App.pd-addresses: FieldLine { label: f.label; value: f.value; label-width: root.label-width; padding-top: i > 0 && f.label != "" ? 6px : 0px; }
+    }
+}
+
 // One of this device's limits (bandwidth, receive): the field holds
 // what's set, to change; Set limit keeps it, and emptied, takes it away.
 component LimitSetter inherits HorizontalLayout {
